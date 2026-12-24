@@ -58,3 +58,6 @@ border-radius:12px;margin-bottom:10px}
 .badge.no{background:#fdeaea;color:#a61b1b}
 .card.done{grid-template-columns:72px 1fr}
 .card.done .thumb{width:72px;height:72px}
+.rule{padding:6px 12px 2px;font-size:11.5px;line-height:1.5;color:#5a6675;background:#fff}
+.counter .upd{font-size:11.5px;color:#8a94a3}
+.badge.raw{background:#eef1f5;color:#41506b}

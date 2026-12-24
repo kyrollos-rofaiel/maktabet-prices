@@ -32,7 +32,15 @@
 
   function key(p) { return p.y + '|' + p.c; }
   function savedOf(p) { return (DATA && DATA.saved && DATA.saved[key(p)]) || {}; }
-  function isDone(p) { var s = savedOf(p); return s.st === 'c' || s.st === 'x'; }
+  function filled(v) { return !(v === '' || v === null || v === undefined || String(v).trim() === ''); }
+  function hasAnyValue(s) {
+    if (!s) return false;
+    if (filled(s.st)) return true;
+    var f = ['bp', 'sp', 'dp', 'cp', 'q', 'm'];
+    for (var i = 0; i < f.length; i++) { if (filled(s[f[i]])) return true; }
+    return false;
+  }
+  function isDone(p) { return hasAnyValue(savedOf(p)); }
 
   function pinScreen(msg) {
     root.innerHTML = '';
@@ -81,6 +89,13 @@
     if (t) t.textContent = 'خلصت (' + c.yDone + ')';
     var u = document.getElementById('tab-todo');
     if (u) u.textContent = 'الباقي (' + (c.yTotal - c.yDone) + ')';
+    var lu = document.getElementById('last-upd');
+    if (lu && DATA && DATA.at) {
+      var d = new Date(DATA.at);
+      if (!isNaN(d.getTime())) {
+        lu.textContent = 'آخر تحديث للبيانات: ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      }
+    }
   }
 
   function header() {
@@ -96,12 +111,17 @@
     row.appendChild(nav);
     h.appendChild(row);
 
+    var rule = el('div', 'rule', 'القاعدة: أي منتج ليه رد محفوظ (أي قيمة) بيتحسب خلص وبينتقل لتاب «خلصت» — حتى لو لسه محددتش مؤكد/غير موجود.');
+    h.appendChild(rule);
     var cnt = el('div', 'counter');
     var y = el('b', '', '');
     y.id = 'cnt-year';
     var all = el('span', '', '');
     all.id = 'cnt-all';
     cnt.appendChild(y); cnt.appendChild(all);
+    var upd = el('span', 'upd', '');
+    upd.id = 'last-upd';
+    cnt.appendChild(upd);
     h.appendChild(cnt);
 
     var tabs = el('div', 'tabs');
@@ -290,7 +310,7 @@
     var body = el('div');
     body.appendChild(el('div', 'name', p.n || '—'));
     body.appendChild(el('div', 'meta', (p.c || '') + (p.s ? ' • ' + p.s : '')));
-    var badge = el('span', 'badge ' + (s.st === 'c' ? 'ok' : 'no'), s.st === 'c' ? 'مؤكد' : 'غير موجود');
+    var badge = el('span', 'badge ' + (s.st === 'c' ? 'ok' : (s.st === 'x' ? 'no' : 'raw')), s.st === 'c' ? 'مؤكد' : (s.st === 'x' ? 'غير موجود' : 'بأسعار'));
     body.appendChild(badge);
     var bits = [];
     if (s.bp) bits.push('شراء ' + s.bp);
@@ -303,21 +323,16 @@
     var act = el('div', 'actions');
     var backB = el('button', 'b1', 'رجّع للقايمة');
     var msg = el('span', 'saved', '');
-    var hasVals = !!(s.bp || s.sp || s.dp || s.cp || s.q || s.m);
+    var hasVals = ['bp', 'sp', 'dp', 'cp', 'q', 'm'].some(function (f) { return filled(s[f]); });
     backB.addEventListener('click', function () {
+      var q = hasVals
+        ? 'رجّع المنتج للقايمة؟ هتتشال القيم المحفوظة (أسعار/كمية/ملاحظة) وهترجع تكتبها من جديد.'
+        : 'رجّع المنتج للقايمة؟';
+      if (!confirm(q)) return;
       backB.disabled = true; msg.textContent = '…';
-      var work;
-      if (hasVals) {
-        work = saveRow(p, '', null, null, null);
-      } else {
-        work = apiPost({ action: 'delete', rows: [{ y: p.y, c: p.c }] }).then(function (r) {
-          if (r && r.ok && DATA.saved) delete DATA.saved[key(p)];
-          return r;
-        });
-      }
-      work.then(function (r) {
+      apiPost({ action: 'delete', rows: [{ y: p.y, c: p.c }] }).then(function (r) {
         if (!r || !r.ok) { backB.disabled = false; msg.textContent = 'لم يتم'; return; }
-        if (hasVals && DATA.saved) DATA.saved[key(p)].st = '';
+        if (DATA.saved) delete DATA.saved[key(p)];
         msg.textContent = 'رجع ✓';
         c.classList.add('gone');
         setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); updateCounters(); }, 300);
