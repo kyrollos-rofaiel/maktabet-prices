@@ -172,6 +172,25 @@
     }).catch(function () { alert('مشكلة في الاتصال.'); });
   }
 
+  function thumbImg(id, th) {
+    var im = el('img');
+    im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+    var tries = 0;
+    im.addEventListener('error', function () {
+      tries++;
+      if (tries === 1) {
+        setTimeout(function () {
+          im.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w200&r=' + Date.now();
+        }, 1000);
+        return;
+      }
+      im.remove();
+      th.textContent = 'بلا صورة';
+    });
+    im.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w200';
+    th.appendChild(im);
+  }
+
   function num(v) { return (v === '' || v === null || v === undefined) ? '' : v; }
 
   function saveRow(p, status, inputs, note, done) {
@@ -193,13 +212,7 @@
     var c = el('div', 'card');
     c.setAttribute('data-code', p.c);
     var th = el('div', 'thumb');
-    if (p.i) {
-      var im = el('img');
-      im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
-      im.src = 'https://drive.google.com/thumbnail?id=' + p.i + '&sz=w200';
-      im.addEventListener('error', function () { im.remove(); th.textContent = 'بلا صورة'; });
-      th.appendChild(im);
-    } else { th.textContent = 'بلا صورة'; }
+    if (p.i) { thumbImg(p.i, th); } else { th.textContent = 'بلا صورة'; }
     c.appendChild(th);
 
     var body = el('div');
@@ -300,12 +313,7 @@
     var s = savedOf(p);
     var c = el('div', 'card done');
     var th = el('div', 'thumb');
-    if (p.i) {
-      var im = el('img');
-      im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
-      im.src = 'https://drive.google.com/thumbnail?id=' + p.i + '&sz=w200';
-      th.appendChild(im);
-    } else { th.textContent = 'بلا صورة'; }
+    if (p.i) { thumbImg(p.i, th); } else { th.textContent = 'بلا صورة'; }
     c.appendChild(th);
     var body = el('div');
     body.appendChild(el('div', 'name', p.n || '—'));
