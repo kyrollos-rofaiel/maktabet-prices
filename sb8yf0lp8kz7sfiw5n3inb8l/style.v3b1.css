@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#f4f5f7;color:#1c2430;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+a{color:#1f6feb}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e3e6ea;
+padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header.top h1{font-size:16px;margin:0;flex:1;font-weight:700}
+.years{display:flex;gap:6px;flex-wrap:wrap}
+.years a{padding:6px 10px;border-radius:999px;background:#eef1f5;text-decoration:none;color:#31405a;font-size:13px}
+.years a.on{background:#1f6feb;color:#fff}
+.card{background:#fff;border:1px solid #e3e6ea;border-radius:14px;padding:10px;margin:10px 0;
+display:grid;grid-template-columns:88px 1fr;gap:10px}
+.thumb{width:88px;height:88px;border-radius:10px;background:#f0f2f5;overflow:hidden;display:flex;
+align-items:center;justify-content:center;color:#a7b0bd;font-size:11px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.name{font-weight:700;font-size:15px;margin:0 0 2px;line-height:1.35}
+.meta{color:#6b7686;font-size:12px;margin-bottom:6px}
+.tg{background:#f2f7ff;border:1px dashed #b9d2ff;border-radius:8px;padding:6px 8px;font-size:12.5px;margin-bottom:8px;line-height:1.45}
+.tg b{color:#12468f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:flex;flex-direction:column;gap:3px}
+.f label{font-size:12.5px;font-weight:600;color:#31405a}
+.f input{width:100%;padding:9px 10px;border:1px solid #d3d9e2;border-radius:9px;font-size:15px;background:#fff}
+.f small{color:#8a94a3;font-size:11px;line-height:1.35}
+.f.wide{grid-column:1/-1}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.b1{background:#1f6feb;color:#fff}
+.b2{background:#e9edf3;color:#243044}
+.b2.on{background:#1f9d55;color:#fff}
+.b3{background:#fdeaea;color:#a61b1b}
+.b3.on{background:#c62828;color:#fff}
+.saved{font-size:12.5px;color:#1f9d55;margin-inline-start:auto}
+.pin{max-width:340px;margin:60px auto;background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:22px;text-align:center}
+.pin h1{font-size:17px;margin:0 0 6px}
+.pin p{color:#6b7686;font-size:13px;margin:0 0 16px}
+.pin input{width:100%;text-align:center;letter-spacing:9px;font-size:24px;padding:12px;border:1px solid #d3d9e2;
+border-radius:12px;margin-bottom:10px}
+.pin button{width:100%;background:#1f6feb;color:#fff;padding:12px;font-size:15px}
+.err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
+.more{text-align:center;padding:18px;color:#6b7686;font-size:13px}
+@media(max-width:360px){.card{grid-template-columns:72px 1fr}.thumb{width:72px;height:72px}}
+.bar{display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e3e6ea}
+.b4{background:#eef1f5;color:#243044;font-size:13px;padding:9px 12px}
+.b5{background:#fdeaea;color:#a61b1b;font-size:13px;padding:9px 12px}
+.b6{background:#fff;border:1px solid #e2c6c6;color:#a61b1b;font-size:13px;padding:9px 12px}
+.hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}
+.hrow h1{font-size:15px;margin:0;flex:1}
+.counter{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 12px 6px;font-size:12.5px;color:#6b7686}
+.counter b{font-size:14px;color:#12468f}
+.tabs{display:flex;gap:6px;padding:0 12px 8px}
+.tab{background:#eef1f5;color:#31405a;font-size:13px;padding:8px 14px;border-radius:999px}
+.tab.on{background:#12468f;color:#fff}
+.card.gone{opacity:0;transform:scale(.98);transition:opacity .3s,transform .3s}
+.badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;margin:4px 0}
+.badge.ok{background:#e6f6ec;color:#1f7a45}
+.badge.no{background:#fdeaea;color:#a61b1b}
+.card.done{grid-template-columns:72px 1fr}
+.card.done .thumb{width:72px;height:72px}
+.rule{padding:6px 12px 2px;font-size:11.5px;line-height:1.5;color:#5a6675;background:#fff}
+.counter .upd{font-size:11.5px;color:#8a94a3}
+.badge.raw{background:#eef1f5;color:#41506b}
