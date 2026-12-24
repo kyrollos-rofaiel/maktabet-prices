@@ -41,3 +41,7 @@ border-radius:12px;margin-bottom:10px}
 .err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
 .more{text-align:center;padding:18px;color:#6b7686;font-size:13px}
 @media(max-width:360px){.card{grid-template-columns:72px 1fr}.thumb{width:72px;height:72px}}
+.bar{display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e3e6ea}
+.b4{background:#eef1f5;color:#243044;font-size:13px;padding:9px 12px}
+.b5{background:#fdeaea;color:#a61b1b;font-size:13px;padding:9px 12px}
+.b6{background:#fff;border:1px solid #e2c6c6;color:#a61b1b;font-size:13px;padding:9px 12px}

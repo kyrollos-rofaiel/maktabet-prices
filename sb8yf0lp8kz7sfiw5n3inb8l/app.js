@@ -68,7 +68,42 @@
       nav.appendChild(a);
     });
     h.appendChild(nav);
+    var bar = el('div', 'bar');
+    var expB = el('button', 'b4', 'تصدير CSV');
+    expB.addEventListener('click', doExport);
+    var clrB = el('button', 'b5', 'مسح كل الردود');
+    clrB.addEventListener('click', doClearAll);
+    bar.appendChild(expB); bar.appendChild(clrB);
+    h.appendChild(bar);
     return h;
+  }
+
+  function doExport() {
+    var url = API + '?action=export&k=' + encodeURIComponent(pin());
+    fetch(url, { credentials: 'omit', cache: 'no-store' }).then(function (r) {
+      var ct = (r.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('json') >= 0) throw new Error('unauth');
+      return r.blob();
+    }).then(function (b) {
+      var a = document.createElement('a');
+      var u = URL.createObjectURL(b);
+      a.href = u;
+      a.download = 'ردود-الأسعار-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+    }).catch(function () { alert('مشكلة في التصدير — جرّب تحديث الصفحة وإدخال الرمز تاني.'); });
+  }
+
+  function doClearAll() {
+    if (!confirm('هتمسح كل الردود المسجلة في تاب «ردود الأسعار» نهائيًا. متأكد؟')) return;
+    if (!confirm('تأكيد أخير: مسح كل الردود دلوقتي؟ مفيش رجوع بعد كده.')) return;
+    apiPost({ action: 'clear' }).then(function (r) {
+      if (r && r.ok) {
+        alert('اتمسح ' + ((r.result && r.result.deleted) || 0) + ' صف.');
+        load();
+      } else { alert('لم يتم المسح.'); }
+    }).catch(function () { alert('مشكلة في الاتصال.'); });
   }
 
   function num(v) { return (v === '' || v === null || v === undefined) ? '' : v; }
@@ -131,7 +166,24 @@
     var okB = el('button', 'b2' + (s.st === 'c' ? ' on' : ''), 'مؤكد');
     var noB = el('button', 'b3' + (s.st === 'x' ? ' on' : ''), 'غير موجود');
     var saveB = el('button', 'b1', 'حفظ');
+    var delB = el('button', 'b6', 'مسح الرد');
     var msg = el('span', 'saved', '');
+    var hasSaved = !!(s.st || s.bp || s.sp || s.dp || s.cp || s.q || s.m);
+    delB.style.display = hasSaved ? '' : 'none';
+    delB.addEventListener('click', function () {
+      if (!confirm('مسح الرد المسجل لهذا المنتج؟')) return;
+      apiPost({ action: 'delete', rows: [{ y: p.y, c: p.c }] }).then(function (r) {
+        if (r && r.ok) {
+          ['bp', 'sp', 'dp', 'cp', 'q'].forEach(function (f) { inputs[f].value = ''; });
+          note.value = ''; status = '';
+          okB.className = 'b2'; noB.className = 'b3';
+          if (DATA.saved) delete DATA.saved[key];
+          msg.textContent = 'اتمسح ✓';
+          delB.style.display = 'none';
+          setTimeout(function () { msg.textContent = ''; }, 3500);
+        } else { msg.textContent = 'لم يتم المسح'; }
+      }).catch(function () { msg.textContent = 'مشكلة في الاتصال'; });
+    });
     var status = s.st || '';
 
     okB.addEventListener('click', function () {
@@ -153,13 +205,14 @@
         saveB.disabled = false;
         if (r && r.ok) {
           msg.textContent = 'تم الحفظ ✓';
+          delB.style.display = '';
           DATA.saved[key] = { bp: row.bp, sp: row.sp, dp: row.dp, cp: row.cp, q: row.q, m: row.m, st: row.st };
           setTimeout(function () { msg.textContent = ''; }, 4000);
         } else { msg.textContent = r && r.code === 401 ? 'الرمز غير صحيح' : 'لم يتم الحفظ'; }
       }).catch(function () { saveB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
     });
 
-    act.appendChild(okB); act.appendChild(noB); act.appendChild(saveB); act.appendChild(msg);
+    act.appendChild(okB); act.appendChild(noB); act.appendChild(saveB); act.appendChild(delB); act.appendChild(msg);
     body.appendChild(act);
     c.appendChild(body);
     return c;
