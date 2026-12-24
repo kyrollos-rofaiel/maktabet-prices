@@ -11,11 +11,11 @@
 (function(){
   var v='v6b1';
   function boot(){
-    var l=document.createElement('link'); l.rel='stylesheet'; l.href='../style.'+v+'.css'; document.head.appendChild(l);
-    var s=document.createElement('script'); s.src='../app.'+v+'.js'; document.body.appendChild(s);
+    var l=document.createElement('link'); l.rel='stylesheet'; l.href='../../style.'+v+'.css'; document.head.appendChild(l);
+    var s=document.createElement('script'); s.src='../../app.'+v+'.js'; document.body.appendChild(s);
   }
   try{
-    fetch('../build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    fetch('../../build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
       if(j&&j.v&&/^v([6-9]|[1-9][0-9])/.test(j.v)) v=j.v;
       boot();
     }).catch(boot);
