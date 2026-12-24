@@ -2,7 +2,7 @@
   var API = window.API, YEAR = window.YEAR || '2026';
   var YEARS = ['2026', '2025', '2024', '2023'];
   var PINKEY = 'mp_pin_v1';
-  var DATA = null, LIST = [], shown = 0, PAGE = 40;
+  var DATA = null, LIST = [], shown = 0, PAGE = 40, VIEW = 'todo';
   var root = document.getElementById('app');
 
   function el(tag, cls, txt) {
@@ -29,6 +29,10 @@
       body: JSON.stringify(body)
     }).then(function (r) { return r.json(); });
   }
+
+  function key(p) { return p.y + '|' + p.c; }
+  function savedOf(p) { return (DATA && DATA.saved && DATA.saved[key(p)]) || {}; }
+  function isDone(p) { var s = savedOf(p); return s.st === 'c' || s.st === 'x'; }
 
   function pinScreen(msg) {
     root.innerHTML = '';
@@ -58,16 +62,58 @@
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
 
+  function counts() {
+    var yDone = 0, allDone = 0, allTotal = 0;
+    (DATA.products || []).forEach(function (p) {
+      allTotal++;
+      if (isDone(p)) { allDone++; if (p.y === YEAR) yDone++; }
+    });
+    return { yDone: yDone, yTotal: LIST.length, allDone: allDone, allTotal: allTotal };
+  }
+
+  function updateCounters() {
+    var c = counts();
+    var a = document.getElementById('cnt-year');
+    var b = document.getElementById('cnt-all');
+    if (a) a.textContent = 'خلصت ' + c.yDone + ' من ' + c.yTotal + ' في ' + YEAR;
+    if (b) b.textContent = 'كل السنوات: ' + c.allDone + ' من ' + c.allTotal;
+    var t = document.getElementById('tab-done');
+    if (t) t.textContent = 'خلصت (' + c.yDone + ')';
+    var u = document.getElementById('tab-todo');
+    if (u) u.textContent = 'الباقي (' + (c.yTotal - c.yDone) + ')';
+  }
+
   function header() {
     var h = el('header', 'top');
-    h.appendChild(el('h1', '', 'أسعار وكميات المنتجات'));
+    var row = el('div', 'hrow');
+    row.appendChild(el('h1', '', 'أسعار وكميات المنتجات'));
     var nav = el('div', 'years');
     YEARS.forEach(function (y) {
       var a = el('a', y === YEAR ? 'on' : '', y);
       a.href = '../' + y + '/';
       nav.appendChild(a);
     });
-    h.appendChild(nav);
+    row.appendChild(nav);
+    h.appendChild(row);
+
+    var cnt = el('div', 'counter');
+    var y = el('b', '', '');
+    y.id = 'cnt-year';
+    var all = el('span', '', '');
+    all.id = 'cnt-all';
+    cnt.appendChild(y); cnt.appendChild(all);
+    h.appendChild(cnt);
+
+    var tabs = el('div', 'tabs');
+    var t1 = el('button', 'tab' + (VIEW === 'todo' ? ' on' : ''), 'الباقي');
+    t1.id = 'tab-todo';
+    var t2 = el('button', 'tab' + (VIEW === 'done' ? ' on' : ''), 'خلصت');
+    t2.id = 'tab-done';
+    t1.addEventListener('click', function () { if (VIEW !== 'todo') { VIEW = 'todo'; render(); } });
+    t2.addEventListener('click', function () { if (VIEW !== 'done') { VIEW = 'done'; render(); } });
+    tabs.appendChild(t1); tabs.appendChild(t2);
+    h.appendChild(tabs);
+
     var bar = el('div', 'bar');
     var expB = el('button', 'b4', 'تصدير CSV');
     expB.addEventListener('click', doExport);
@@ -108,10 +154,24 @@
 
   function num(v) { return (v === '' || v === null || v === undefined) ? '' : v; }
 
+  function saveRow(p, status, inputs, note, done) {
+    var row = { y: p.y, c: p.c, n: p.n, s: p.s, st: status, m: note ? note.value.trim() : num(savedOf(p).m) };
+    ['bp', 'sp', 'dp', 'cp', 'q'].forEach(function (f) {
+      row[f] = inputs ? inputs[f].value.trim() : num(savedOf(p)[f]);
+    });
+    return apiPost({ action: 'save', rows: [row] }).then(function (r) {
+      if (r && r.ok) {
+        DATA.saved[key(p)] = { bp: row.bp, sp: row.sp, dp: row.dp, cp: row.cp, q: row.q, m: row.m, st: row.st };
+        if (done) done(row);
+      }
+      return r;
+    });
+  }
+
   function card(p) {
-    var key = p.y + '|' + p.c;
-    var s = (DATA.saved && DATA.saved[key]) || {};
+    var s = savedOf(p);
     var c = el('div', 'card');
+    c.setAttribute('data-code', p.c);
     var th = el('div', 'thumb');
     if (p.i) {
       var im = el('img');
@@ -135,18 +195,18 @@
 
     var grid = el('div', 'grid');
     var fields = [
-      ['bp', 'سعر الشراء (جملة)', 'السعر اللي بتشتري بيه القطعة', 'number'],
-      ['sp', 'سعر البيع (جملة)', 'السعر اللي هتبيعه للعميل', 'number'],
-      ['dp', 'سعر الدستة', 'سعر الدستة كاملة', 'number'],
-      ['cp', 'سعر الكرتونة', 'سعر الكرتونة كاملة', 'number'],
-      ['q', 'الكمية في المخزن', 'عدد القطع المتاحة', 'number']
+      ['bp', 'سعر الشراء (جملة)', 'السعر اللي بتشتري بيه القطعة'],
+      ['sp', 'سعر البيع (جملة)', 'السعر اللي هتبيعه للعميل'],
+      ['dp', 'سعر الدستة', 'سعر الدستة كاملة'],
+      ['cp', 'سعر الكرتونة', 'سعر الكرتونة كاملة'],
+      ['q', 'الكمية في المخزن', 'عدد القطع المتاحة']
     ];
     var inputs = {};
     fields.forEach(function (f) {
       var box = el('div', 'f');
       var lab = el('label', '', f[1]);
       var inp = el('input');
-      inp.type = f[3]; inp.inputMode = 'numeric'; inp.step = 'any'; inp.min = '0';
+      inp.type = 'number'; inp.inputMode = 'numeric'; inp.step = 'any'; inp.min = '0';
       inp.value = num(s[f[0]]);
       inp.placeholder = '—';
       inputs[f[0]] = inp;
@@ -154,62 +214,60 @@
       grid.appendChild(box);
     });
     var noteBox = el('div', 'f wide');
-    var noteLab = el('label', '', 'ملاحظة');
+    noteBox.appendChild(el('label', '', 'ملاحظة'));
     var note = el('input');
     note.type = 'text'; note.value = num(s.m); note.placeholder = 'اختياري';
-    noteBox.appendChild(noteLab); noteBox.appendChild(note);
+    noteBox.appendChild(note);
     noteBox.appendChild(el('small', '', 'أي تفاصيل تحب تسجلها عن المنتج'));
     grid.appendChild(noteBox);
     body.appendChild(grid);
 
     var act = el('div', 'actions');
-    var okB = el('button', 'b2' + (s.st === 'c' ? ' on' : ''), 'مؤكد');
-    var noB = el('button', 'b3' + (s.st === 'x' ? ' on' : ''), 'غير موجود');
+    var okB = el('button', 'b2', 'مؤكد');
+    var noB = el('button', 'b3', 'غير موجود');
     var saveB = el('button', 'b1', 'حفظ');
     var delB = el('button', 'b6', 'مسح الرد');
     var msg = el('span', 'saved', '');
     var hasSaved = !!(s.st || s.bp || s.sp || s.dp || s.cp || s.q || s.m);
     delB.style.display = hasSaved ? '' : 'none';
+
+    function finish(status) {
+      saveRow(p, status, inputs, note, function () {
+        msg.textContent = 'تم ✓';
+        okB.disabled = true; noB.disabled = true;
+        c.classList.add('gone');
+        setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); updateCounters(); }, 350);
+        updateCounters();
+      }).then(function (r) {
+        if (!r || !r.ok) { msg.textContent = 'لم يتم الحفظ'; okB.disabled = false; noB.disabled = false; }
+      }).catch(function () { msg.textContent = 'مشكلة في الاتصال'; okB.disabled = false; noB.disabled = false; });
+    }
+
+    okB.addEventListener('click', function () { finish('c'); });
+    noB.addEventListener('click', function () { finish('x'); });
+
+    saveB.addEventListener('click', function () {
+      saveB.disabled = true; msg.textContent = 'جاري الحفظ…';
+      saveRow(p, s.st || '', inputs, note, null).then(function (r) {
+        saveB.disabled = false;
+        msg.textContent = (r && r.ok) ? 'تم الحفظ ✓' : 'لم يتم الحفظ';
+        if (r && r.ok) { delB.style.display = ''; setTimeout(function () { msg.textContent = ''; }, 3500); }
+      }).catch(function () { saveB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
+    });
+
     delB.addEventListener('click', function () {
       if (!confirm('مسح الرد المسجل لهذا المنتج؟')) return;
       apiPost({ action: 'delete', rows: [{ y: p.y, c: p.c }] }).then(function (r) {
         if (r && r.ok) {
           ['bp', 'sp', 'dp', 'cp', 'q'].forEach(function (f) { inputs[f].value = ''; });
-          note.value = ''; status = '';
-          okB.className = 'b2'; noB.className = 'b3';
-          if (DATA.saved) delete DATA.saved[key];
+          note.value = '';
+          if (DATA.saved) delete DATA.saved[key(p)];
           msg.textContent = 'اتمسح ✓';
           delB.style.display = 'none';
+          updateCounters();
           setTimeout(function () { msg.textContent = ''; }, 3500);
         } else { msg.textContent = 'لم يتم المسح'; }
       }).catch(function () { msg.textContent = 'مشكلة في الاتصال'; });
-    });
-    var status = s.st || '';
-
-    okB.addEventListener('click', function () {
-      status = (status === 'c') ? '' : 'c';
-      okB.className = 'b2' + (status === 'c' ? ' on' : '');
-      noB.className = 'b3' + (status === 'x' ? ' on' : '');
-    });
-    noB.addEventListener('click', function () {
-      status = (status === 'x') ? '' : 'x';
-      okB.className = 'b2' + (status === 'c' ? ' on' : '');
-      noB.className = 'b3' + (status === 'x' ? ' on' : '');
-    });
-
-    saveB.addEventListener('click', function () {
-      var row = { y: p.y, c: p.c, n: p.n, s: p.s, st: status, m: note.value.trim() };
-      ['bp', 'sp', 'dp', 'cp', 'q'].forEach(function (f) { row[f] = inputs[f].value.trim(); });
-      saveB.disabled = true; msg.textContent = 'جاري الحفظ…';
-      apiPost({ action: 'save', rows: [row] }).then(function (r) {
-        saveB.disabled = false;
-        if (r && r.ok) {
-          msg.textContent = 'تم الحفظ ✓';
-          delB.style.display = '';
-          DATA.saved[key] = { bp: row.bp, sp: row.sp, dp: row.dp, cp: row.cp, q: row.q, m: row.m, st: row.st };
-          setTimeout(function () { msg.textContent = ''; }, 4000);
-        } else { msg.textContent = r && r.code === 401 ? 'الرمز غير صحيح' : 'لم يتم الحفظ'; }
-      }).catch(function () { saveB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
     });
 
     act.appendChild(okB); act.appendChild(noB); act.appendChild(saveB); act.appendChild(delB); act.appendChild(msg);
@@ -218,28 +276,97 @@
     return c;
   }
 
-  function more() {
-    var n = Math.min(shown + PAGE, LIST.length);
-    var frag = document.createDocumentFragment();
-    for (var i = shown; i < n; i++) frag.appendChild(card(LIST[i]));
-    sentinel.parentNode.insertBefore(frag, sentinel);
-    shown = n;
-    sentinel.textContent = shown < LIST.length ? 'تحميل المزيد… (' + shown + ' من ' + LIST.length + ')' : 'خلصت القائمة (' + LIST.length + ' منتج)';
+  function doneCard(p) {
+    var s = savedOf(p);
+    var c = el('div', 'card done');
+    var th = el('div', 'thumb');
+    if (p.i) {
+      var im = el('img');
+      im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+      im.src = 'https://drive.google.com/thumbnail?id=' + p.i + '&sz=w200';
+      th.appendChild(im);
+    } else { th.textContent = 'بلا صورة'; }
+    c.appendChild(th);
+    var body = el('div');
+    body.appendChild(el('div', 'name', p.n || '—'));
+    body.appendChild(el('div', 'meta', (p.c || '') + (p.s ? ' • ' + p.s : '')));
+    var badge = el('span', 'badge ' + (s.st === 'c' ? 'ok' : 'no'), s.st === 'c' ? 'مؤكد' : 'غير موجود');
+    body.appendChild(badge);
+    var bits = [];
+    if (s.bp) bits.push('شراء ' + s.bp);
+    if (s.sp) bits.push('بيع ' + s.sp);
+    if (s.dp) bits.push('دستة ' + s.dp);
+    if (s.cp) bits.push('كرتونة ' + s.cp);
+    if (s.q) bits.push('كمية ' + s.q);
+    if (bits.length) body.appendChild(el('div', 'meta', bits.join(' • ')));
+    if (s.m) body.appendChild(el('div', 'meta', 'ملاحظة: ' + s.m));
+    var act = el('div', 'actions');
+    var backB = el('button', 'b1', 'رجّع للقايمة');
+    var msg = el('span', 'saved', '');
+    var hasVals = !!(s.bp || s.sp || s.dp || s.cp || s.q || s.m);
+    backB.addEventListener('click', function () {
+      backB.disabled = true; msg.textContent = '…';
+      var work;
+      if (hasVals) {
+        work = saveRow(p, '', null, null, null);
+      } else {
+        work = apiPost({ action: 'delete', rows: [{ y: p.y, c: p.c }] }).then(function (r) {
+          if (r && r.ok && DATA.saved) delete DATA.saved[key(p)];
+          return r;
+        });
+      }
+      work.then(function (r) {
+        if (!r || !r.ok) { backB.disabled = false; msg.textContent = 'لم يتم'; return; }
+        if (hasVals && DATA.saved) DATA.saved[key(p)].st = '';
+        msg.textContent = 'رجع ✓';
+        c.classList.add('gone');
+        setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); updateCounters(); }, 300);
+        updateCounters();
+      }).catch(function () { backB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
+    });
+    act.appendChild(backB); act.appendChild(msg);
+    body.appendChild(act);
+    c.appendChild(body);
+    return c;
   }
 
-  var sentinel = null;
+  var sentinel = null, pool = [];
+  function more() {
+    var n = Math.min(shown + PAGE, pool.length);
+    var frag = document.createDocumentFragment();
+    for (var i = shown; i < n; i++) frag.appendChild(card(pool[i]));
+    if (sentinel && sentinel.parentNode) sentinel.parentNode.insertBefore(frag, sentinel);
+    shown = n;
+    if (sentinel) sentinel.textContent = shown < pool.length ? 'تحميل المزيد… (' + shown + ' من ' + pool.length + ')' : 'خلصت القايمة (' + pool.length + ' منتج)';
+  }
+
   function render() {
     root.innerHTML = '';
     root.appendChild(header());
     var w = el('div', 'wrap');
     root.appendChild(w);
+
+    if (VIEW === 'done') {
+      var d = LIST.filter(isDone);
+      if (!d.length) { w.appendChild(el('div', 'more', 'لسه مفيش حاجة خلصت.')); }
+      d.forEach(function (p) { w.appendChild(doneCard(p)); });
+      updateCounters();
+      return;
+    }
+
+    pool = LIST.filter(function (p) { return !isDone(p); });
+    shown = 0;
     sentinel = el('div', 'more', '');
     w.appendChild(sentinel);
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting && shown < LIST.length) more(); });
-    }, { rootMargin: '600px' });
-    io.observe(sentinel);
-    more();
+    if (!pool.length) { sentinel.textContent = 'خلصت كل منتجات ' + YEAR + ' ✓'; }
+    else {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting && shown < pool.length) more(); });
+      }, { rootMargin: '600px' });
+      io.observe(sentinel);
+      more();
+    }
+    updateCounters();
   }
 
   function load() {
@@ -248,7 +375,11 @@
     w.appendChild(el('div', 'more', 'جاري تحميل المنتجات…'));
     root.appendChild(w);
     apiGet({ action: 'data' }).then(function (d) {
-      if (!d || d.ok !== true) { if (d && d.code === 401) { setPin(''); pinScreen('انتهت الجلسة، أدخل الرمز تاني.'); } else { root.innerHTML = ''; root.appendChild(el('div', 'pin', 'مشكلة في تحميل البيانات.')); } return; }
+      if (!d || d.ok !== true) {
+        if (d && d.code === 401) { setPin(''); pinScreen('انتهت الجلسة، أدخل الرمز تاني.'); }
+        else { root.innerHTML = ''; root.appendChild(el('div', 'pin', 'مشكلة في تحميل البيانات.')); }
+        return;
+      }
       DATA = d;
       LIST = (d.products || []).filter(function (p) { return p.y === YEAR; });
       render();
