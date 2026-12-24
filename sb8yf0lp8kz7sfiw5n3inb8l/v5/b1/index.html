@@ -9,14 +9,14 @@
 <script>window.BATCH='1'; window.YEAR='2026'; window.API='https://script.google.com/macros/s/AKfycbxRIH54HnTGAo7IqQid15H3c-Cfw9Sz15juaUtL1u6k_vFag27w3kI_sxfQgNzxj2-iAw/exec';</script>
 <script>
 (function(){
-  var v='v6b1';
+  var v='v6b2';
   function boot(){
     var l=document.createElement('link'); l.rel='stylesheet'; l.href='../../style.'+v+'.css'; document.head.appendChild(l);
     var s=document.createElement('script'); s.src='../../app.'+v+'.js'; document.body.appendChild(s);
   }
   try{
     fetch('../../build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      if(j&&j.v&&/^v([6-9]|[1-9][0-9])/.test(j.v)) v=j.v;
+      if(j&&j.v&&j.v >= 'v6b2') v=j.v;
       boot();
     }).catch(boot);
   }catch(e){ boot(); }
