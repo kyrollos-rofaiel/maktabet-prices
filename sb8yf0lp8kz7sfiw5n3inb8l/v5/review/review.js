@@ -105,7 +105,14 @@
     saveB.addEventListener('click', function () { saveB.disabled = true; msg.textContent = 'جاري الحفظ…'; send(false); });
     okB.addEventListener('click', function () {
       okB.disabled = true; msg.textContent = 'جاري الحفظ…';
-      apiPost({ action: 'save', rows: [collect()] }).then(function (r) {
+      var want = collect();
+      apiPost({ action: 'save', rows: [want] }).then(function (r) {
+        return apiGet('action=data&t=' + encodeURIComponent(pin())).then(function (d) {
+          var row = (d && d.saved && d.saved[key(p)]) || null;
+          if (row && String(row.st || '') === 'c') { DATA.saved = d.saved; DATA.conf = d.conf || DATA.conf; return { ok: true }; }
+          return r;
+        });
+      }).then(function (r) {
         if (r && r.ok) {
           var row = collect();
           DATA.saved[key(p)] = { bp: row.bp, sp: row.sp, dp: row.dp, cp: row.cp, q: row.q, m: '', st: 'c' };
