@@ -132,7 +132,7 @@
  }
  return verifySaved(row).then(function (s) {
  if (s) { done(); return; }
- saveB.disabled = false; okB.disabled = false; msg.textContent = 'لم يتم الحفظ';
+ saveB.disabled = false; okB.disabled = false; msg.textContent = 'لم يتم الحفظ' + (r && r.error ? ' — ' + r.error : ''); console.error('save failed', r);
  });
  }).catch(function () { saveB.disabled = false; okB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
  }
@@ -155,7 +155,7 @@
  msg.textContent = 'تم ✓';
  c.style.opacity = '.5';
  setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); counters(); }, 300);
- } else { okB.disabled = false; msg.textContent = 'لم يتم الحفظ'; }
+ } else { okB.disabled = false; msg.textContent = 'لم يتم الحفظ' + (r && r.error ? ' — ' + r.error : ''); }
  }).catch(function () { okB.disabled = false; msg.textContent = 'مشكلة في الاتصال'; });
  });
  return c;
