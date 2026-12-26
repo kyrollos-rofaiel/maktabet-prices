@@ -38,7 +38,7 @@
  if (!p.i) { box.textContent = 'بلا صورة'; return; }
  var im = el('img'); im.loading = 'lazy'; im.alt = '';
  im.onerror = function () { im.remove(); box.textContent = 'بلا صورة'; };
- im.src = 'https://drive.google.com/thumbnail?id=' + p.i + '&sz=w200';
+ im.src = (String(p.i).indexOf('http') === 0) ? p.i : ('https://drive.google.com/thumbnail?id=' + p.i + '&sz=w200');
  box.appendChild(im);
  }
 
