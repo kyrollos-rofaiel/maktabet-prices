@@ -49,7 +49,8 @@
  b.appendChild(el('div', 'name', p.n));
  b.appendChild(el('div', 'meta', (p.c || 'بدون كود') + ' • ' + (p.s || 'غير مصنّف') + ' • ' + p.y));
  var tg = (p.pp === '' || p.pp === null || p.pp === undefined) ? '' : String(p.pp);
- if (tg) b.appendChild(el('div', 'tg', 'سعر التليجرام: ' + tg + ' ج'));
+ var tgl = (p.src === 'cat') ? 'سعر المتجر: ' : 'سعر التليجرام: ';
+ if (tg) b.appendChild(el('div', 'tg', tgl + tg + ' ج'));
  var cf = confOf(p);
  if (isConfirmed(p) && cf) b.appendChild(el('div', 'conf', 'مؤكد — ' + cf.at + ' — ' + cf.by + ' — ' + (cf.changed || '')));
 
